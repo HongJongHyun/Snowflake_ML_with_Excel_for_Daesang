@@ -23,11 +23,15 @@
 
 ---
 
-## Snowflake 환경 사전 준비
+## 셋업 순서
 
-### 1. DDL 실행
+> `SALES_ML_DEMO` 데이터베이스가 먼저 생성되어야 Git Integration SQL의 `USE DATABASE SALES_ML_DEMO`가 정상 동작합니다.  
+> 따라서 **① DDL → ② Git 연동 → ③ 데이터 적재 → ④ 노트북 실행** 순서로 진행하세요.
 
-Snowsight **Worksheets** 또는 **Workspace**에서 `sql/01_ddl.sql`을 순서대로 실행합니다.
+### ① DDL 실행 (`sql/01_ddl.sql`)
+
+Snowsight **Worksheets**에서 `sql/01_ddl.sql` 전체를 실행합니다.  
+(Git 연동 전이라면 GitHub에서 SQL 파일을 열어 복사해 실행하세요.)
 
 ```sql
 -- sql/01_ddl.sql 전체 실행
@@ -35,39 +39,9 @@ Snowsight **Worksheets** 또는 **Workspace**에서 `sql/01_ddl.sql`을 순서�
 --   PRODUCTS, CHANNELS, SALES_HISTORY, ANOMALY_RESULTS
 ```
 
-### 2. 판매 이력 데이터 적재
+### ② Git Integration 연결
 
-`SALES_HISTORY`는 노트북 Python 셀에서 pandas로 적재합니다. (`02_load_history.sql` 참고)
-
-```python
-import pandas as pd
-from snowflake.snowpark.context import get_active_session
-
-session = get_active_session()
-df = pd.read_csv('/workspace/data/sales_history_2023_2024.csv')
-df['DATE'] = df['DATE'].astype(str)
-
-session.create_dataframe(df).write.mode('overwrite').save_as_table(
-    'SALES_ML_DEMO.FOOD_SALES.SALES_HISTORY'
-)
-```
-
-적재 후 확인:
-
-```sql
-USE DATABASE SALES_ML_DEMO;
-USE SCHEMA FOOD_SALES;
-
-SELECT COUNT(*) AS total_rows, MIN(DATE) AS from_date, MAX(DATE) AS to_date
-FROM SALES_HISTORY;
-```
-
----
-
-## Snowsight Git Workspace 연결
-
-Public GitHub 저장소를 Snowflake에 연결하는 SQL입니다.  
-Worksheets에서 순서대로 실행하세요.
+①에서 `SALES_ML_DEMO.FOOD_SALES`가 생성된 뒤, Worksheets에서 아래 SQL을 실행합니다.
 
 ```sql
 -- 데이터베이스와 스키마 사용
@@ -92,16 +66,40 @@ CREATE OR REPLACE GIT REPOSITORY Daesang_ML_repository
   ORIGIN = 'https://github.com/HongJongHyun/Snowflake_ML_with_Excel_for_Daesang';
 ```
 
-연결 후 Snowsight → **Projects** → **Workspaces** → **From Git repository**에서  
-동일한 Repository URL과 `my_git_api_integration`을 선택하고, Authentication은 **Public repository**로 설정합니다.
+Snowsight → **Projects** → **Workspaces** → **From Git repository**에서  
+Repository URL과 `my_git_api_integration`을 선택하고, Authentication은 **Public repository**로 설정합니다.
 
----
+### ③ 판매 이력 데이터 적재
 
-## Workspace Notebook 실행 가이드
+Git Workspace에서 `notebooks/daesang_ml_demo.ipynb`를 연 뒤, 아래 Python 셀로 `SALES_HISTORY`를 적재합니다.  
+(`sql/02_load_history.sql` 참고)
 
-1. Git Workspace에서 `notebooks/daesang_ml_demo.ipynb` 열기
-2. `data/daesang_sales_2025.xlsx`를 노트북 좌측 파일 패널에 업로드하거나, Git에서 `data/` 경로 사용
-3. 노트북 순서대로 실행:
+```python
+import pandas as pd
+from snowflake.snowpark.context import get_active_session
+
+session = get_active_session()
+df = pd.read_csv('/workspace/data/sales_history_2023_2024.csv')
+df['DATE'] = df['DATE'].astype(str)
+
+session.create_dataframe(df).write.mode('overwrite').save_as_table(
+    'SALES_ML_DEMO.FOOD_SALES.SALES_HISTORY'
+)
+```
+
+적재 후 확인:
+
+```sql
+USE DATABASE SALES_ML_DEMO;
+USE SCHEMA FOOD_SALES;
+
+SELECT COUNT(*) AS total_rows, MIN(DATE) AS from_date, MAX(DATE) AS to_date
+FROM SALES_HISTORY;
+```
+
+### ④ Workspace Notebook 실행
+
+Git Workspace에서 `notebooks/daesang_ml_demo.ipynb`를 순서대로 실행합니다.
 
 | 단계 | 내용 |
 |------|------|

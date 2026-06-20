@@ -2,13 +2,36 @@
 -- 대상그룹 식품 판매 ML 분석 데모 - 환경 설정 DDL
 -- 실행 계정: SFCOGSOPS-SNOWHOUSE_AWS_US_WEST_2
 -- 실행 순서: 이 파일 전체를 순서대로 실행하세요
+-- ※ Step 1 (Role/권한 설정)은 ACCOUNTADMIN으로 실행하세요
 -- ============================================================
 
--- 1. DATABASE / SCHEMA / WAREHOUSE 생성
+-- 1. ROLE 생성 및 권한 부여 (ACCOUNTADMIN으로 실행)
 -- ============================================================
+USE ROLE ACCOUNTADMIN;
+
+CREATE ROLE IF NOT EXISTS DS_ROLE
+    COMMENT = '데이터 사이언스 팀 - 식품 판매 ML 분석 데모';
+
+-- DB/스키마/테이블 생성 권한
+GRANT CREATE DATABASE ON ACCOUNT          TO ROLE DS_ROLE;
+GRANT USAGE ON WAREHOUSE COMPUTE_WH       TO ROLE DS_ROLE;
+
+-- SYSADMIN에 DS_ROLE 상속 (역할 계층 유지)
+GRANT ROLE DS_ROLE TO ROLE SYSADMIN;
+
+-- 2. DATABASE / SCHEMA 생성
+-- ============================================================
+USE ROLE DS_ROLE;
+
 CREATE DATABASE IF NOT EXISTS SALES_ML_DEMO;
 CREATE SCHEMA   IF NOT EXISTS SALES_ML_DEMO.FOOD_SALES;
 
+-- DS_ROLE에 생성된 DB/스키마 권한 부여
+USE ROLE ACCOUNTADMIN;
+GRANT OWNERSHIP ON DATABASE SALES_ML_DEMO          TO ROLE DS_ROLE REVOKE CURRENT GRANTS;
+GRANT OWNERSHIP ON SCHEMA SALES_ML_DEMO.FOOD_SALES TO ROLE DS_ROLE REVOKE CURRENT GRANTS;
+
+USE ROLE DS_ROLE;
 USE DATABASE SALES_ML_DEMO;
 USE SCHEMA   FOOD_SALES;
 
